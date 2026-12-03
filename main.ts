@@ -3,19 +3,37 @@
 // (MAKEFUN_OUTPUT_DIR locally, /output in the grader) and writes
 // dossier.json with the kit's vendored buildDossier. Deterministic:
 // two runs write identical bytes.
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Copy an explicit file list (not whole directories) so the output is
+// exactly this entry's files, whatever else the repository may hold.
+const GAME_FILES = [
+  'game/index.html',
+  'game/src/tracks.js',
+  'game/src/cars.js',
+  'game/src/race.js',
+  'game/src/render.js',
+  'game/src/hud.js',
+  'game/src/main.js',
+];
+const SHOT_FILES = [
+  'screenshots/1-cover.jpg',
+  'screenshots/2-grid.jpg',
+  'screenshots/3-night.jpg',
+  'screenshots/4-results.jpg',
+];
+
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+for (const rel of [...GAME_FILES, ...SHOT_FILES]) {
+  const dest = join(out, rel);
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(join(here, rel), dest);
 }
 
 const caps: DossierCaps = {
